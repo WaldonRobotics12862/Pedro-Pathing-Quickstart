@@ -28,7 +28,7 @@
             <goBILDA5202SeriesMotor name="Front Right" port="0" />
             <goBILDA5202SeriesMotor name="Back Right" port="1" />
 
-            <SparkFunOTOS name="otos" port="1" bus="1" />
+            <SparkFunOTOS name="otos" port="3" bus="0" />
         </LynxModule>
     </LynxUsbDevice>
 </Robot>

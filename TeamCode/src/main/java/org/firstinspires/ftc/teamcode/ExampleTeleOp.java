@@ -5,6 +5,7 @@ import static com.pedropathing.ivy.commands.Commands.infinite;
 
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
+import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.ManualDrive;
@@ -16,13 +17,13 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.FeederSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.HiveVision;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LauncherSubsystem;
 
 import com.acmerobotics.dashboard.FtcDashboard;
-import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 
-
+import java.util.Locale;
 
 @TeleOp(name = "Example TeleOp")
 public class ExampleTeleOp extends OpMode {
@@ -34,18 +35,19 @@ public class ExampleTeleOp extends OpMode {
     private IntakeSubsystem intake;
     private FeederSubsystem feeder;
     private LauncherSubsystem launcher;
+    private HiveVision hiveVision;
 
-    //Logger
+    // Logger
     private FtcDashboard dashboard;
     private TelemetryPacket packet;
 
-
     @Override
     public void init() {
-
         dashboard = FtcDashboard.getInstance();
         packet = new TelemetryPacket();
         Scheduler.reset();
+
+
 
         // Forward all telemetry to FTC Dashboard and AdvantageScope
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
@@ -57,16 +59,18 @@ public class ExampleTeleOp extends OpMode {
         intake = new IntakeSubsystem(hardwareMap);
         feeder = new FeederSubsystem(hardwareMap);
         launcher = new LauncherSubsystem(hardwareMap);
+        hiveVision = new HiveVision(hardwareMap, "Webcam 1");
 
         // Schedule continuous TeleOp commands with Ivy
         schedule(
                 runDrive(),
                 intake.teleopToggle(() -> gamepad2.a, () -> gamepad2.b),
                 launcher.teleopDpadControl(
-                        () -> gamepad2.dpad_up,
-                        () -> gamepad2.dpad_down,
-                        () -> gamepad2.dpad_left,
-                        () -> gamepad2.dpad_right
+                        () -> gamepad2.dpad_up,    // Dynamic distance-based launcher RPM
+                        () -> gamepad2.dpad_down,  // Manual start/increment (+50 RPM, previously dpad_up)
+                        () -> gamepad2.dpad_left,  // Reset to default 1350 RPM
+                        () -> gamepad2.dpad_right, // Stop (0 RPM)
+                        () -> hiveVision.getDistanceToTarget(hiveVision.getAlliance())
                 ),
                 feeder.teleopHoldToFeed(() -> gamepad2.left_bumper)
         );
@@ -77,20 +81,28 @@ public class ExampleTeleOp extends OpMode {
         packet = new TelemetryPacket();
         Scheduler.execute();
 
-        // Add your custom robot data
+        HiveVision.Alliance alliance = hiveVision.getAlliance();
+        double targetDistance = hiveVision.getDistanceToTarget(alliance);
+
+        // Add custom robot data to FTC Dashboard packet
         packet.put("Intake/Power", intake.getPower());
         packet.put("Launcher/Target RPM", launcher.getTargetRpm());
         packet.put("Launcher/Actual RPM", launcher.getActualRpm());
         packet.put("Launcher/Actual TicksPerSec", launcher.getActualTicksPerSec());
+        packet.put("Vision/Alliance", alliance.name());
+        packet.put("Vision/Magnet Detected", hiveVision.isMagnetDetected());
+        packet.put("Vision/Target Distance In", targetDistance);
 
         // Subsystem telemetry (numeric values for AdvantageScope line graph plotting)
         telemetry.addData("Intake/Power", intake.getPower());
         telemetry.addData("Launcher/Target RPM", launcher.getTargetRpm());
         telemetry.addData("Launcher/Actual RPM", launcher.getActualRpm());
         telemetry.addData("Launcher/Actual TicksPerSec", launcher.getActualTicksPerSec());
+        telemetry.addData("Vision/Alliance", alliance);
+        telemetry.addData("Vision/Magnet Detected", hiveVision.isMagnetDetected());
+        telemetry.addData("Vision/Target Distance (in)", targetDistance > 0 ? String.format(Locale.US, "%.2f", targetDistance) : "None Seen");
 
         dashboard.sendTelemetryPacket(packet);
-
 
         // Robot pose telemetry (for AdvantageScope 2D/3D field visualization)
         if (follower != null && follower.pose() != null) {
@@ -100,6 +112,13 @@ public class ExampleTeleOp extends OpMode {
         }
 
         telemetry.update();
+    }
+
+    @Override
+    public void stop() {
+        if (hiveVision != null) {
+            hiveVision.close();
+        }
     }
 
     private Command runDrive() {
