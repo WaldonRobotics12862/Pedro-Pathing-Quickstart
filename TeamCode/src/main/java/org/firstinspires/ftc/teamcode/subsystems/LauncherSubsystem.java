@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 
@@ -20,10 +21,10 @@ import java.util.function.DoubleSupplier;
 public class LauncherSubsystem {
 
     /** Encoder ticks per revolution for the goBILDA 5202 with 3.7:1 gearbox. */
-    public static final double TICKS_PER_REV = 28.0 * 3.7;
+    public static final double TICKS_PER_REV = 28.0; // * 3.7;
 
     /** Default RPM when first starting the launcher. */
-    public static final double START_RPM = 1350.0;
+    public static final double START_RPM = 2500.0;
 
     /** RPM adjustment step per button press. */
     public static final double RPM_STEP = 50.0;
@@ -46,11 +47,20 @@ public class LauncherSubsystem {
     private final DcMotorEx launcherMotor;
     private double targetRpm = 0.0;
 
+    // These public static variables can be edited live on http://192.168.43.1:8080/dash
+    public static double P = 10.0;
+    public static double I = 3.0;
+    public static double D = 5.0;
+    public static double F = 5.0;
+
+
     public LauncherSubsystem(HardwareMap hardwareMap) {
         launcherMotor = hardwareMap.get(DcMotorEx.class, "LauncherMotor");
         launcherMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         launcherMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         launcherMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        // Launcher/PIDF: P=10.0000, I=3.0000, D=0.0000, F=0.0000
+        launcherMotor.setVelocityPIDFCoefficients(80.0, 20.0, 30.0, 3.0);
     }
 
     // ── Low-level control ────────────────────────────────────────────────
@@ -102,6 +112,11 @@ public class LauncherSubsystem {
     /** @return actual velocity in ticks/sec */
     public double getActualTicksPerSec() {
         return launcherMotor.getVelocity();
+    }
+
+    /** @return current PIDF coefficients for launcher motor velocity control */
+    public PIDFCoefficients getPIDFCoefficients() {
+        return launcherMotor.getPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER);
     }
 
     /**
