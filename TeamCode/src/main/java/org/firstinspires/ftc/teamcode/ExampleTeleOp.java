@@ -14,6 +14,7 @@ import com.pedropathing.ivy.Scheduler;
 import com.qualcomm.hardware.sparkfun.SparkFunOTOS;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import android.graphics.Color;
 
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 
@@ -22,18 +23,23 @@ import org.firstinspires.ftc.teamcode.subsystems.FeederSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.HiveVision;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LauncherSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.NeoDriver;
 
 import com.acmerobotics.dashboard.FtcDashboard;
+import com.qualcomm.robotcore.hardware.DigitalChannel;
 
 import java.util.Locale;
 
 @TeleOp(name = "Example TeleOp")
 public class ExampleTeleOp extends OpMode {
 
+    public static double P = 0.0;
+    public static double F = 12.0;
+
     private Follower follower;
     private SparkFunOTOS otos;
 
-
+    private DigitalChannel mag;
 
     // Subsystems
     private IntakeSubsystem intake;
@@ -45,14 +51,17 @@ public class ExampleTeleOp extends OpMode {
     private FtcDashboard dashboard;
     private TelemetryPacket packet;
 
+    private NeoDriver LED;
+
     @Override
     public void init() {
         dashboard = FtcDashboard.getInstance();
         packet = new TelemetryPacket();
         Scheduler.reset();
 
-
-
+        mag = hardwareMap.get(DigitalChannel.class, "mag");
+        LED = hardwareMap.get(NeoDriver.class, "led");
+        mag.setMode(DigitalChannel.Mode.INPUT);
 
         // Forward all telemetry to FTC Dashboard and AdvantageScope
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
@@ -75,7 +84,9 @@ public class ExampleTeleOp extends OpMode {
                         () -> gamepad2.dpad_down,  // Manual start/increment (+50 RPM, previously dpad_up)
                         () -> gamepad2.dpad_left,  // Reset to default 1350 RPM
                         () -> gamepad2.dpad_right, // Stop (0 RPM)
-                        () -> hiveVision.getDistanceToTarget(hiveVision.getAlliance())
+                        () -> hiveVision.getDistanceToTarget(hiveVision.getAlliance()),
+                        () -> gamepad2.x, //decrease by RPM_STEP
+                        () -> gamepad2.y //increase by RPM_STEP
                 ),
                 feeder.teleopHoldToFeed(() -> gamepad2.left_bumper)
         );
@@ -97,6 +108,7 @@ public class ExampleTeleOp extends OpMode {
         packet.put("Vision/Alliance", alliance.name());
         packet.put("Vision/Magnet Detected", hiveVision.isMagnetDetected());
         packet.put("Vision/Target Distance In", targetDistance);
+        packet.put("Magnetic Sensor", mag.getState());
 
         // Subsystem telemetry (numeric values for AdvantageScope line graph plotting)
         telemetry.addData("Intake/Power", intake.getPower());
@@ -106,6 +118,7 @@ public class ExampleTeleOp extends OpMode {
         telemetry.addData("Vision/Alliance", alliance);
         telemetry.addData("Vision/Magnet Detected", hiveVision.isMagnetDetected());
         telemetry.addData("Vision/Target Distance (in)", targetDistance > 0 ? String.format(Locale.US, "%.2f", targetDistance) : "None Seen");
+        telemetry.addData("Magnetic Sensor", mag.getState());
 
         dashboard.sendTelemetryPacket(packet);
 

@@ -24,7 +24,7 @@ public class LauncherSubsystem {
     public static final double TICKS_PER_REV = 28.0; // * 3.7;
 
     /** Default RPM when first starting the launcher. */
-    public static final double START_RPM = 2500.0;
+    public static final double START_RPM = 2075.0;
 
     /** RPM adjustment step per button press. */
     public static final double RPM_STEP = 50.0;
@@ -60,7 +60,7 @@ public class LauncherSubsystem {
         launcherMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         launcherMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         // Launcher/PIDF: P=10.0000, I=3.0000, D=0.0000, F=0.0000
-        launcherMotor.setVelocityPIDFCoefficients(80.0, 20.0, 30.0, 3.0);
+        launcherMotor.setVelocityPIDFCoefficients(140.0, 0.250, 0.0, 13.50);
     }
 
     // ── Low-level control ────────────────────────────────────────────────
@@ -186,13 +186,18 @@ public class LauncherSubsystem {
                                      BooleanSupplier manualDownSupplier,
                                      BooleanSupplier leftSupplier,
                                      BooleanSupplier rightSupplier,
-                                     DoubleSupplier distanceSupplier) {
+                                     DoubleSupplier distanceSupplier,
+                                     BooleanSupplier xSupplier,
+                                     BooleanSupplier ySupplier
+                                     ) {
         return new CommandBuilder()
                 .setStart(() -> targetRpm = 0.0)
                 .setExecute(new Runnable() {
                     private boolean prevDown = false;
                     private boolean prevLeft = false;
                     private boolean prevRight = false;
+                    private boolean prevX = false;
+                    private boolean prevY = false;
 
                     @Override
                     public void run() {
@@ -200,6 +205,9 @@ public class LauncherSubsystem {
                         boolean down = manualDownSupplier.getAsBoolean();
                         boolean left = leftSupplier.getAsBoolean();
                         boolean right = rightSupplier.getAsBoolean();
+                        boolean X = xSupplier.getAsBoolean();
+                        boolean Y = ySupplier.getAsBoolean();
+
 
                         if (right && !prevRight) {
                             targetRpm = 0.0;
@@ -214,11 +222,17 @@ public class LauncherSubsystem {
                         } else if (autoUp) {
                             double dist = (distanceSupplier != null) ? distanceSupplier.getAsDouble() : -1.0;
                             targetRpm = calculateRpmForDistance(dist);
+                        } else if (X){
+                            targetRpm = Math.max(targetRpm - RPM_STEP, 0);
+                        } else if (Y){
+                            targetRpm = Math.min(targetRpm + RPM_STEP, MAX_RPM);
                         }
 
                         prevDown = down;
                         prevLeft = left;
                         prevRight = right;
+                        prevX = X;
+                        prevY = Y;
 
                         applyVelocity();
                     }
@@ -233,7 +247,10 @@ public class LauncherSubsystem {
     public Command teleopDpadControl(BooleanSupplier upSupplier,
                                      BooleanSupplier downSupplier,
                                      BooleanSupplier leftSupplier,
-                                     BooleanSupplier rightSupplier) {
-        return teleopDpadControl(upSupplier, downSupplier, leftSupplier, rightSupplier, () -> -1.0);
+                                     BooleanSupplier rightSupplier,
+                                     BooleanSupplier xSupplier,
+                                     BooleanSupplier ySupplier
+                                     ) {
+        return teleopDpadControl(upSupplier, downSupplier, leftSupplier, rightSupplier, () -> -1.0, xSupplier,ySupplier);
     }
 }
