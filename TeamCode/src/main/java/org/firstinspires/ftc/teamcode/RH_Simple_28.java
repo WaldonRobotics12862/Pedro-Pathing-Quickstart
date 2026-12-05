@@ -36,7 +36,7 @@ public class RH_Simple_28 extends LinearOpMode {
     private final Pose start = poseFactory.of(56.6, 9, 90);
     private final Pose point1 = poseFactory.of(56.6, 20, 90);
     private final Pose point2Start = poseFactory.of(56.6, 20, 90);
-    private final Pose point2 = poseFactory.of(14, 92, 90);
+    private final Pose point2 = poseFactory.of(14, 122, 90);
     private final Pose point2Control1 = poseFactory.of(15.1337, 40.7019, 0);
 
     // Autonomous routine
