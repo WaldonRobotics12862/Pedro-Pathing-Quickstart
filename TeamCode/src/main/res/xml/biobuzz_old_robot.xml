@@ -11,6 +11,7 @@
             <ContinuousRotationServo name="Car Wash Right" port="2" />
             <!--RevColorSensorV3 name="Color Senser" port="0" bus="1" /-->
             <!--HuskyLens name="Husky Lens" port="1" bus="1" /-->
+            <DigitalDevice name="mag" port="7" />
 
             <!--LAST YEARS ROBOT-->
             <goBILDA5202SeriesMotor name="Back Left" port="1" />
@@ -29,6 +30,8 @@
             <goBILDA5202SeriesMotor name="Back Right" port="1" />
 
             <SparkFunOTOS name="otos" port="1" bus="1" />
+            <NeoDriver name="led" port="0" bus="1" />
+
         </LynxModule>
     </LynxUsbDevice>
 </Robot>

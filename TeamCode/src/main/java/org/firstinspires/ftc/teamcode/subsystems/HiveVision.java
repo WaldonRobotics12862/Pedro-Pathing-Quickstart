@@ -4,6 +4,7 @@ import static com.pedropathing.ivy.commands.Commands.waitUntil;
 
 import android.util.Size;
 import com.pedropathing.ivy.Command;
+import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.TouchSensor;
 import java.util.HashSet;
@@ -30,7 +31,7 @@ public class HiveVision {
 
     private final AprilTagProcessor aprilTag;
     private final VisionPortal visionPortal;
-    private TouchSensor allianceSensor;
+    private DigitalChannel allianceSensor;
 
     private final Set<String> groupAClusterNames = new HashSet<>();
     private final Set<String> groupBClusterNames = new HashSet<>();
@@ -42,7 +43,8 @@ public class HiveVision {
 
     public HiveVision(HardwareMap hardwareMap, String webcamName) {
         try {
-            allianceSensor = hardwareMap.get(TouchSensor.class, "alliance_sensor");
+            allianceSensor = hardwareMap.get(DigitalChannel.class, "mag");
+            allianceSensor.setMode(DigitalChannel.Mode.INPUT);
         } catch (Exception e) {
             allianceSensor = null;
         }
@@ -86,7 +88,7 @@ public class HiveVision {
      * @return Alliance.RED if magnet is detected (sensor pressed), Alliance.BLUE otherwise.
      */
     public Alliance getAlliance() {
-        if (allianceSensor != null && allianceSensor.isPressed()) {
+        if (allianceSensor != null && allianceSensor.getState()) {
             return Alliance.RED;
         }
         return Alliance.BLUE;
@@ -96,7 +98,7 @@ public class HiveVision {
      * Returns whether the magnetic sensor detects a magnet on the alliance marker.
      */
     public boolean isMagnetDetected() {
-        return allianceSensor != null && allianceSensor.isPressed();
+        return allianceSensor != null && allianceSensor.getState();
     }
 
     /**
