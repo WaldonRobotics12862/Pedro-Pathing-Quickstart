@@ -34,8 +34,8 @@ public class FeederSubsystem {
 
     /** Run the car wash fans to push balls toward the launcher. */
     public void runCarWash() {
-        carWashLeft.setPower(-1.0);
-        carWashRight.setPower(1.0);
+        carWashLeft.setPower(1.0);
+        carWashRight.setPower(-1.0);
     }
 
     public void runCarWashBackwards() {

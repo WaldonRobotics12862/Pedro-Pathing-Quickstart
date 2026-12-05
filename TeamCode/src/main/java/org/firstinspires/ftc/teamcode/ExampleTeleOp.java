@@ -14,6 +14,7 @@ import com.pedropathing.ivy.Scheduler;
 import com.qualcomm.hardware.sparkfun.SparkFunOTOS;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import android.graphics.Color;
 
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 
@@ -22,20 +23,23 @@ import org.firstinspires.ftc.teamcode.subsystems.FeederSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.HiveVision;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LauncherSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.NeoDriver;
 
 import com.acmerobotics.dashboard.FtcDashboard;
+import com.qualcomm.robotcore.hardware.DigitalChannel;
 
 import java.util.Locale;
 
         private Follower follower;
         private SparkFunOTOS otos;
 
-        // Subsystems
-        private IntakeSubsystem intake;
-        private FeederSubsystem feeder;
-        private LauncherSubsystem launcher;
+    public static double P = 0.0;
+    public static double F = 12.0;
 
+    private Follower follower;
+    private SparkFunOTOS otos;
 
+    private DigitalChannel mag;
 
     // Subsystems
     private IntakeSubsystem intake;
@@ -47,14 +51,17 @@ import java.util.Locale;
     private FtcDashboard dashboard;
     private TelemetryPacket packet;
 
+    private NeoDriver LED;
+
     @Override
     public void init() {
         dashboard = FtcDashboard.getInstance();
         packet = new TelemetryPacket();
         Scheduler.reset();
 
-
-
+        LED = hardwareMap.get(NeoDriver.class, "led");
+        mag = hardwareMap.get(DigitalChannel.class, "mag");
+        mag.setMode(DigitalChannel.Mode.INPUT);
 
         // Forward all telemetry to FTC Dashboard and AdvantageScope
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
@@ -68,6 +75,9 @@ import java.util.Locale;
         launcher = new LauncherSubsystem(hardwareMap);
         hiveVision = new HiveVision(hardwareMap, "Webcam 1");
 
+        LED.setPixelRangeColor(0,8, NeoDriver.COLOR.LIME);
+        LED.show();
+
         // Schedule continuous TeleOp commands with Ivy
         schedule(
                 runDrive(),
@@ -77,7 +87,9 @@ import java.util.Locale;
                         () -> gamepad2.dpad_down,  // Manual start/increment (+50 RPM, previously dpad_up)
                         () -> gamepad2.dpad_left,  // Reset to default 1350 RPM
                         () -> gamepad2.dpad_right, // Stop (0 RPM)
-                        () -> hiveVision.getDistanceToTarget(hiveVision.getAlliance())
+                        () -> hiveVision.getDistanceToTarget(hiveVision.getAlliance()),
+                        () -> gamepad2.x, //decrease by RPM_STEP
+                        () -> gamepad2.y //increase by RPM_STEP
                 ),
                 feeder.teleopHoldToFeed(() -> gamepad2.left_bumper)
         );
@@ -85,43 +97,55 @@ import java.util.Locale;
 
     @Override
     public void loop() {
-        packet = new TelemetryPacket();
-        Scheduler.execute();
-
-        HiveVision.Alliance alliance = hiveVision.getAlliance();
-        double targetDistance = hiveVision.getDistanceToTarget(alliance);
-
-        // Add custom robot data to FTC Dashboard packet
-        packet.put("Intake/Power", intake.getPower());
-        packet.put("Launcher/Target RPM", launcher.getTargetRpm());
-        packet.put("Launcher/Actual RPM", launcher.getActualRpm());
-        packet.put("Launcher/Actual TicksPerSec", launcher.getActualTicksPerSec());
-        packet.put("Vision/Alliance", alliance.name());
-        packet.put("Vision/Magnet Detected", hiveVision.isMagnetDetected());
-        packet.put("Vision/Target Distance In", targetDistance);
-
-        // Subsystem telemetry (numeric values for AdvantageScope line graph plotting)
-        telemetry.addData("Intake/Power", intake.getPower());
-        telemetry.addData("Launcher/Target RPM", launcher.getTargetRpm());
-        telemetry.addData("Launcher/Actual RPM", launcher.getActualRpm());
-        telemetry.addData("Launcher/Actual TicksPerSec", launcher.getActualTicksPerSec());
-        telemetry.addData("Vision/Alliance", alliance);
-        telemetry.addData("Vision/Magnet Detected", hiveVision.isMagnetDetected());
-        telemetry.addData("Vision/Target Distance (in)", targetDistance > 0 ? String.format(Locale.US, "%.2f", targetDistance) : "None Seen");
-
-        dashboard.sendTelemetryPacket(packet);
-
-        // Robot pose telemetry (for AdvantageScope 2D/3D field visualization)
-        if (follower != null && follower.pose() != null) {
-            telemetry.addData("Robot/X", follower.pose().x());
-            telemetry.addData("Robot/Y", follower.pose().y());
-            telemetry.addData("Robot/Heading Deg", Math.toDegrees(follower.pose().heading()));
-        }
-
-        @Override
-        public void loop() {
             packet = new TelemetryPacket();
             Scheduler.execute();
+
+            if (mag.getState()) {
+                LED.setPixelRangeColor(0,1, NeoDriver.COLOR.RED);
+                LED.setPixelRangeColor(7,1, NeoDriver.COLOR.RED);
+                LED.setPixelRangeColor(1,6, NeoDriver.COLOR.BLACK);
+                LED.show();
+            } else {
+                LED.setPixelRangeColor(0,1, NeoDriver.COLOR.BLUE);
+                LED.setPixelRangeColor(7,1, NeoDriver.COLOR.BLUE);
+                LED.setPixelRangeColor(1,6, NeoDriver.COLOR.BLACK);
+                LED.show();
+            };
+
+            HiveVision.Alliance alliance = hiveVision.getAlliance();
+            double targetDistance = hiveVision.getDistanceToTarget(alliance);
+
+            // Add custom robot data to FTC Dashboard packet
+            packet.put("Intake/Power", intake.getPower());
+            packet.put("Launcher/Target RPM", launcher.getTargetRpm());
+            packet.put("Launcher/Actual RPM", launcher.getActualRpm());
+            packet.put("Launcher/Actual TicksPerSec", launcher.getActualTicksPerSec());
+            packet.put("Vision/Alliance", alliance.name());
+            packet.put("Vision/Magnet Detected", hiveVision.isMagnetDetected());
+            packet.put("Vision/Target Distance In", targetDistance);
+            packet.put("Magnetic Sensor", mag.getState());
+
+            // Subsystem telemetry (numeric values for AdvantageScope line graph plotting)
+            telemetry.addData("Intake/Power", intake.getPower());
+            telemetry.addData("Launcher/Target RPM", launcher.getTargetRpm());
+            telemetry.addData("Launcher/Actual RPM", launcher.getActualRpm());
+            telemetry.addData("Launcher/Actual TicksPerSec", launcher.getActualTicksPerSec());
+            telemetry.addData("Vision/Alliance", alliance);
+            telemetry.addData("Vision/Magnet Detected", hiveVision.isMagnetDetected());
+            telemetry.addData("Vision/Target Distance (in)", targetDistance > 0 ? String.format(Locale.US, "%.2f", targetDistance) : "None Seen");
+            telemetry.addData("Magnetic Sensor", mag.getState());
+
+            dashboard.sendTelemetryPacket(packet);
+
+            // Robot pose telemetry (for AdvantageScope 2D/3D field visualization)
+            if (follower != null && follower.pose() != null) {
+                telemetry.addData("Robot/X", follower.pose().x());
+                telemetry.addData("Robot/Y", follower.pose().y());
+                telemetry.addData("Robot/Heading Deg", Math.toDegrees(follower.pose().heading()));
+            }
+
+            telemetry.update();
+    }
 
     @Override
     public void stop() {
