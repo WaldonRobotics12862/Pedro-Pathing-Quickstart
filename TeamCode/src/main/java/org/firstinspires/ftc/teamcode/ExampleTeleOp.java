@@ -3,30 +3,29 @@
     import static com.pedropathing.ivy.Scheduler.schedule;
     import static com.pedropathing.ivy.commands.Commands.infinite;
 
-    import com.acmerobotics.dashboard.FtcDashboard;
-    import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
-    import com.pedropathing.drivetrain.DrivePowers;
-    import com.pedropathing.follower.Follower;
-    import com.pedropathing.follower.ManualDrive;
-    import com.pedropathing.ivy.Command;
-    import com.pedropathing.ivy.Scheduler;
-    import com.pedropathing.math.Pose;
-    import com.qualcomm.hardware.sparkfun.SparkFunOTOS;
-    import com.qualcomm.robotcore.eventloop.opmode.OpMode;
-    import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
+import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
+import com.pedropathing.drivetrain.DrivePowers;
+import com.pedropathing.follower.Follower;
+import com.pedropathing.follower.ManualDrive;
+import com.pedropathing.ivy.Command;
+import com.pedropathing.ivy.Scheduler;
+import com.qualcomm.hardware.sparkfun.SparkFunOTOS;
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-    import org.firstinspires.ftc.teamcode.pedro.Constants;
-    import org.firstinspires.ftc.teamcode.subsystems.FeederSubsystem;
-    import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
-    import org.firstinspires.ftc.teamcode.subsystems.LauncherSubsystem;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 
-    import com.acmerobotics.dashboard.FtcDashboard;
-    import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
-    import com.qualcomm.robotcore.hardware.DigitalChannel;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.subsystems.FeederSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.HiveVision;
+import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.LauncherSubsystem;
 
+import com.acmerobotics.dashboard.FtcDashboard;
 
-    @TeleOp(name = "Example TeleOp")
-    public class ExampleTeleOp extends OpMode {
+import java.util.Locale;
 
         private Follower follower;
         private SparkFunOTOS otos;
@@ -36,56 +35,87 @@
         private FeederSubsystem feeder;
         private LauncherSubsystem launcher;
 
-        //Logger
-        private FtcDashboard dashboard;
-        private TelemetryPacket packet;
-
-        private DigitalChannel left_eye=null;
-        private DigitalChannel right_eye=null;
 
 
-        @Override
-        public void init() {
+    // Subsystems
+    private IntakeSubsystem intake;
+    private FeederSubsystem feeder;
+    private LauncherSubsystem launcher;
+    private HiveVision hiveVision;
 
-            dashboard = FtcDashboard.getInstance();
-            packet = new TelemetryPacket();
-            Scheduler.reset();
+    // Logger
+    private FtcDashboard dashboard;
+    private TelemetryPacket packet;
 
-            // Forward all telemetry to FTC Dashboard and AdvantageScope
-            telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
+    @Override
+    public void init() {
+        dashboard = FtcDashboard.getInstance();
+        packet = new TelemetryPacket();
+        Scheduler.reset();
+
+
+
+
+        // Forward all telemetry to FTC Dashboard and AdvantageScope
+        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
 
             follower = Constants.create(hardwareMap);
             otos = hardwareMap.get(SparkFunOTOS.class, "otos");
 
-            // Initialise subsystems
-            intake = new IntakeSubsystem(hardwareMap);
-            feeder = new FeederSubsystem(hardwareMap);
-            launcher = new LauncherSubsystem(hardwareMap);
+        // Initialise subsystems
+        intake = new IntakeSubsystem(hardwareMap);
+        feeder = new FeederSubsystem(hardwareMap);
+        launcher = new LauncherSubsystem(hardwareMap);
+        hiveVision = new HiveVision(hardwareMap, "Webcam 1");
 
-            right_eye = hardwareMap.get(DigitalChannel.class, "right_eye");
-            left_eye = hardwareMap.get(DigitalChannel.class, "left_eye");
-            right_eye.setMode(DigitalChannel.Mode.OUTPUT);
-            left_eye.setMode(DigitalChannel.Mode.OUTPUT);
-            right_eye.setState(false);
-            left_eye.setState(false);
+        // Schedule continuous TeleOp commands with Ivy
+        schedule(
+                runDrive(),
+                intake.teleopToggle(() -> gamepad2.a, () -> gamepad2.b),
+                launcher.teleopDpadControl(
+                        () -> gamepad2.dpad_up,    // Dynamic distance-based launcher RPM
+                        () -> gamepad2.dpad_down,  // Manual start/increment (+50 RPM, previously dpad_up)
+                        () -> gamepad2.dpad_left,  // Reset to default 1350 RPM
+                        () -> gamepad2.dpad_right, // Stop (0 RPM)
+                        () -> hiveVision.getDistanceToTarget(hiveVision.getAlliance())
+                ),
+                feeder.teleopHoldToFeed(() -> gamepad2.left_bumper)
+        );
+    }
 
-            // Schedule continuous TeleOp commands with Ivy
-            schedule(
-                    runDrive(),
-                    intake.teleopToggle(
-                            () -> gamepad2.a,
-                            () -> gamepad2.b,
-                            () -> gamepad1.right_bumper),
-                    launcher.teleopDpadControl(
-                            () -> gamepad2.x,
-                            () -> gamepad2.y,
-                            () -> gamepad2.dpad_up,
-                            () -> gamepad2.dpad_down,
-                            () -> gamepad2.dpad_left,
-                            () -> gamepad2.dpad_right
-                    ),
-                    feeder.teleopHoldToFeed(() -> gamepad2.left_bumper, () -> gamepad2.right_bumper)
-            );
+    @Override
+    public void loop() {
+        packet = new TelemetryPacket();
+        Scheduler.execute();
+
+        HiveVision.Alliance alliance = hiveVision.getAlliance();
+        double targetDistance = hiveVision.getDistanceToTarget(alliance);
+
+        // Add custom robot data to FTC Dashboard packet
+        packet.put("Intake/Power", intake.getPower());
+        packet.put("Launcher/Target RPM", launcher.getTargetRpm());
+        packet.put("Launcher/Actual RPM", launcher.getActualRpm());
+        packet.put("Launcher/Actual TicksPerSec", launcher.getActualTicksPerSec());
+        packet.put("Vision/Alliance", alliance.name());
+        packet.put("Vision/Magnet Detected", hiveVision.isMagnetDetected());
+        packet.put("Vision/Target Distance In", targetDistance);
+
+        // Subsystem telemetry (numeric values for AdvantageScope line graph plotting)
+        telemetry.addData("Intake/Power", intake.getPower());
+        telemetry.addData("Launcher/Target RPM", launcher.getTargetRpm());
+        telemetry.addData("Launcher/Actual RPM", launcher.getActualRpm());
+        telemetry.addData("Launcher/Actual TicksPerSec", launcher.getActualTicksPerSec());
+        telemetry.addData("Vision/Alliance", alliance);
+        telemetry.addData("Vision/Magnet Detected", hiveVision.isMagnetDetected());
+        telemetry.addData("Vision/Target Distance (in)", targetDistance > 0 ? String.format(Locale.US, "%.2f", targetDistance) : "None Seen");
+
+        dashboard.sendTelemetryPacket(packet);
+
+        // Robot pose telemetry (for AdvantageScope 2D/3D field visualization)
+        if (follower != null && follower.pose() != null) {
+            telemetry.addData("Robot/X", follower.pose().x());
+            telemetry.addData("Robot/Y", follower.pose().y());
+            telemetry.addData("Robot/Heading Deg", Math.toDegrees(follower.pose().heading()));
         }
 
         @Override
@@ -93,29 +123,17 @@
             packet = new TelemetryPacket();
             Scheduler.execute();
 
-            right_eye.setState(false);
-            left_eye.setState(false);
+    @Override
+    public void stop() {
+        if (hiveVision != null) {
+            hiveVision.close();
+        }
+    }
 
-            // Add your custom robot data
-            packet.put("Intake/Power", intake.getPower());
-            packet.put("Launcher/Target RPM", launcher.getTargetRpm());
-            packet.put("Launcher/Actual RPM", launcher.getActualRpm());
-            packet.put("Launcher/Actual TicksPerSec", launcher.getActualTicksPerSec());
-
-            // Subsystem telemetry (numeric values for AdvantageScope line graph plotting)
-            telemetry.addData("Intake/Power", intake.getPower());
-            telemetry.addData("Launcher/Target RPM", launcher.getTargetRpm());
-            telemetry.addData("Launcher/Actual RPM", launcher.getActualRpm());
-            telemetry.addData("Launcher/Actual TicksPerSec", launcher.getActualTicksPerSec());
-
-            dashboard.sendTelemetryPacket(packet);
-
-
-            // Robot pose telemetry (for AdvantageScope 2D/3D field visualization)
-            if (follower != null && follower.pose() != null) {
-                telemetry.addData("Robot/X", follower.pose().x());
-                telemetry.addData("Robot/Y", follower.pose().y());
-                telemetry.addData("Robot/Heading Deg", Math.toDegrees(follower.pose().heading()));
+    private Command runDrive() {
+        return infinite(() -> {
+            if (gamepad1.a) {
+                otos.calibrateImu();
             }
 
             telemetry.update();
