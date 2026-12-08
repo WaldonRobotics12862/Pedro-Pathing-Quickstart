@@ -50,6 +50,7 @@ public class ExampleTeleOp extends OpMode {
     private TelemetryPacket packet;
 
     private NeoDriver LED;
+    private Boolean lastMagState = null;
 
     @Override
     public void init() {
@@ -94,21 +95,32 @@ public class ExampleTeleOp extends OpMode {
     }
 
     @Override
+    public void start() {
+        // Turn off center target LEDs (1-6) when OpMode starts
+        LED.setPixelRangeColor(1, 6, NeoDriver.COLOR.BLACK);
+        LED.show();
+    }
+
+    @Override
+    public void stop(){
+        LED.setPixelRangeColor(0, 8, NeoDriver.COLOR.BLACK);
+        LED.show();
+    }
+
+
+    @Override
     public void loop() {
             packet = new TelemetryPacket();
             Scheduler.execute();
 
-            if (mag.getState()) {
-                LED.setPixelRangeColor(0,1, NeoDriver.COLOR.RED);
-                LED.setPixelRangeColor(7,1, NeoDriver.COLOR.RED);
-                LED.setPixelRangeColor(1,6, NeoDriver.COLOR.BLACK);
+            boolean currentMagState = mag.getState();
+            if (lastMagState == null || lastMagState != currentMagState) {
+                lastMagState = currentMagState;
+                NeoDriver.COLOR color = currentMagState ? NeoDriver.COLOR.RED : NeoDriver.COLOR.BLUE;
+                LED.setPixelRangeColor(0, 1, color);
+                LED.setPixelRangeColor(7, 1, color);
                 LED.show();
-            } else {
-                LED.setPixelRangeColor(0,1, NeoDriver.COLOR.BLUE);
-                LED.setPixelRangeColor(7,1, NeoDriver.COLOR.BLUE);
-                LED.setPixelRangeColor(1,6, NeoDriver.COLOR.BLACK);
-                LED.show();
-            };
+            }
 
             HiveVision.Alliance alliance = hiveVision.getAlliance();
             double targetDistance = hiveVision.getDistanceToTarget(alliance);
@@ -143,13 +155,6 @@ public class ExampleTeleOp extends OpMode {
             }
 
             telemetry.update();
-    }
-
-    @Override
-    public void stop() {
-        if (hiveVision != null) {
-            hiveVision.close();
-        }
     }
 
     private Command runDrive() {

@@ -33,13 +33,13 @@ public class LauncherSubsystem {
     public static final double MAX_RPM = 6000.0;
 
     /** Lower limit RPM for distance auto-adjustment. */
-    public static final double MIN_AUTO_RPM = 1350.0;
+    public static final double MIN_AUTO_RPM = 2075.0;
 
     /** Reference distance in inches where launcher runs at MIN_AUTO_RPM. */
-    public static final double BASE_DISTANCE_INCHES = 36.0;
+    public static final double BASE_DISTANCE_INCHES = 57.5;
 
     /** RPM increase per inch of additional distance beyond BASE_DISTANCE_INCHES. */
-    public static final double RPM_PER_INCH = 15.0;
+    public static final double RPM_PER_INCH = 18.0;
 
     /** Maximum RPM allowed for distance auto-adjustment. */
     public static final double MAX_AUTO_RPM = 3500.0;
@@ -47,19 +47,12 @@ public class LauncherSubsystem {
     private final DcMotorEx launcherMotor;
     private double targetRpm = 0.0;
 
-    // These public static variables can be edited live on http://192.168.43.1:8080/dash
-    public static double P = 10.0;
-    public static double I = 3.0;
-    public static double D = 5.0;
-    public static double F = 5.0;
-
-
     public LauncherSubsystem(HardwareMap hardwareMap) {
         launcherMotor = hardwareMap.get(DcMotorEx.class, "LauncherMotor");
         launcherMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         launcherMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         launcherMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        // Launcher/PIDF: P=10.0000, I=3.0000, D=0.0000, F=0.0000
+        // Launcher orig PIDF: P=10.0000, I=3.0000, D=0.0000, F=0.0000
         launcherMotor.setVelocityPIDFCoefficients(140.0, 0.250, 0.0, 13.50);
     }
 

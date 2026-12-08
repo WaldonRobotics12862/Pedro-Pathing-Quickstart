@@ -32,6 +32,11 @@ public class HiveVision {
     private final AprilTagProcessor aprilTag;
     private final VisionPortal visionPortal;
     private DigitalChannel allianceSensor;
+    private NeoDriver LED;
+
+    private long lastTargetSeenTime = 0;
+    private static final long TARGET_DEBOUNCE_MS = 300;
+    private boolean lastLedTargetState = false;
 
     private final Set<String> groupAClusterNames = new HashSet<>();
     private final Set<String> groupBClusterNames = new HashSet<>();
@@ -48,6 +53,8 @@ public class HiveVision {
         } catch (Exception e) {
             allianceSensor = null;
         }
+
+        LED = hardwareMap.get(NeoDriver.class, "led");
 
         AprilTagLibrary gameLibrary = AprilTagGameDatabase.getCurrentGameTagLibrary();
 
@@ -112,7 +119,7 @@ public class HiveVision {
         double closestDistance = -1.0;
 
         for (AprilTagDetection detection : aprilTag.getDetections()) {
-            if (detection.ftcPose != null) {
+            if (detection.ftcPose != null && Math.abs(detection.ftcPose.roll) < 90.0) {
                 boolean isMatch = false;
 
                 if (detection instanceof AprilTagClusterDetection) {
@@ -139,6 +146,23 @@ public class HiveVision {
                     }
                 }
             }
+        }
+
+        long currentTime = System.currentTimeMillis();
+        if (closestDistance > 0) {
+            lastTargetSeenTime = currentTime;
+        }
+
+        boolean targetActive = (currentTime - lastTargetSeenTime) < TARGET_DEBOUNCE_MS;
+
+        if (targetActive != lastLedTargetState) {
+            lastLedTargetState = targetActive;
+            if (targetActive) {
+                LED.setPixelRangeColor(1, 6, NeoDriver.COLOR.RED);
+            } else {
+                LED.setPixelRangeColor(1, 6, NeoDriver.COLOR.BLACK);
+            }
+            LED.show();
         }
 
         return closestDistance;
