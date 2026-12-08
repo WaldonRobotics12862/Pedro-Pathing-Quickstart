@@ -11,7 +11,8 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
-import com.qualcomm.hardware.sparkfun.SparkFunOTOS;
+    import com.pedropathing.math.Pose;
+    import com.qualcomm.hardware.sparkfun.SparkFunOTOS;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import android.graphics.Color;
@@ -30,11 +31,8 @@ import com.qualcomm.robotcore.hardware.DigitalChannel;
 
 import java.util.Locale;
 
-        private Follower follower;
-        private SparkFunOTOS otos;
-
-    public static double P = 0.0;
-    public static double F = 12.0;
+@TeleOp(name = "Example TeleOp")
+public class ExampleTeleOp extends OpMode {
 
     private Follower follower;
     private SparkFunOTOS otos;
@@ -66,8 +64,8 @@ import java.util.Locale;
         // Forward all telemetry to FTC Dashboard and AdvantageScope
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
 
-            follower = Constants.create(hardwareMap);
-            otos = hardwareMap.get(SparkFunOTOS.class, "otos");
+        follower = Constants.create(hardwareMap);
+        otos = hardwareMap.get(SparkFunOTOS.class, "otos");
 
         // Initialise subsystems
         intake = new IntakeSubsystem(hardwareMap);
@@ -81,7 +79,7 @@ import java.util.Locale;
         // Schedule continuous TeleOp commands with Ivy
         schedule(
                 runDrive(),
-                intake.teleopToggle(() -> gamepad2.a, () -> gamepad2.b),
+                intake.teleopToggle(() -> gamepad2.a, () -> gamepad2.b, () -> gamepad2.left_bumper),
                 launcher.teleopDpadControl(
                         () -> gamepad2.dpad_up,    // Dynamic distance-based launcher RPM
                         () -> gamepad2.dpad_down,  // Manual start/increment (+50 RPM, previously dpad_up)
@@ -91,7 +89,7 @@ import java.util.Locale;
                         () -> gamepad2.x, //decrease by RPM_STEP
                         () -> gamepad2.y //increase by RPM_STEP
                 ),
-                feeder.teleopHoldToFeed(() -> gamepad2.left_bumper)
+                feeder.teleopHoldToFeed(() -> gamepad2.left_bumper, () -> gamepad2.right_bumper)
         );
     }
 
@@ -157,27 +155,18 @@ import java.util.Locale;
     private Command runDrive() {
         return infinite(() -> {
             if (gamepad1.a) {
-                otos.calibrateImu();
+                Pose currentPose = follower.pose();
+                follower.setPose(new Pose(currentPose.x(),currentPose.y(),0));
             }
 
-            telemetry.update();
-        }
-
-        private Command runDrive() {
-            return infinite(() -> {
-                if (gamepad1.a) {
-                    Pose currentPose = follower.pose();
-                    follower.setPose(new Pose(currentPose.x(),currentPose.y(),0));
-                }
-
-                DrivePowers powers = ManualDrive.fieldCentric(
-                        -gamepad1.left_stick_y,
-                        -gamepad1.left_stick_x,
-                        -gamepad1.right_stick_x,
-                        follower.pose().heading()
-                );
-                follower.manual(powers);
-                follower.update();
-            }).requiring(follower);
-        }
+            DrivePowers powers = ManualDrive.fieldCentric(
+                    -gamepad1.left_stick_y,
+                    -gamepad1.left_stick_x,
+                    -gamepad1.right_stick_x,
+                    follower.pose().heading()
+            );
+            follower.manual(powers);
+            follower.update();
+        }).requiring(follower);
     }
+}

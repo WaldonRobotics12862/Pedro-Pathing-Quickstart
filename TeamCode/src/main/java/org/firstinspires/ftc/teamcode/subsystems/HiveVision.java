@@ -78,7 +78,7 @@ public class HiveVision {
 
         FtcDashboard.getInstance().startCameraStream(
                 visionPortal,
-                30
+                1
         );
     }
 
