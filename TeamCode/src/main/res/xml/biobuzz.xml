@@ -4,7 +4,6 @@
     <LynxUsbDevice name="Control Hub Portal" serialNumber="(embedded)" parentModuleAddress="173">
         <LynxModule name="Expansion Hub 2" port="2">
             <ContinuousRotationServo name="Car Wash Left" port="2" />
-            <Servo name="Launch Gate" port="4" />
 
             <DigitalDevice name="left_eye" port="2" />
             <DigitalDevice name="right_eye" port="0" />
@@ -22,6 +21,8 @@
         <LynxModule name="Control Hub" port="173">
             <ContinuousRotationServo name="Car Wash Right" port="0" />
             <Servo name="Stinger" port="2" />
+            <Servo name="Launch Gate" port="4" />
+
 
             <goBILDA5202SeriesMotor name="Front Right" port="0" />
             <goBILDA5202SeriesMotor name="Back Right" port="1" />
