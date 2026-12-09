@@ -34,10 +34,9 @@ public class RH_Simple_28 extends LinearOpMode {
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
     private final Pose start = poseFactory.of(56.6, 9, 90);
-    private final Pose point1 = poseFactory.of(56.6, 20, 90);
-    private final Pose point2Start = poseFactory.of(56.6, 20, 90);
-    private final Pose point2 = poseFactory.of(14, 92, 90);
-    private final Pose point2Control1 = poseFactory.of(15.1337, 40.7019, 0);
+    private final Pose point1 = poseFactory.of(27, 47, 0);
+    private final Pose point2 = poseFactory.of(13, 47, 0);
+    private final Pose park = poseFactory.of(11, 92, 0);
 
     // Autonomous routine
     public Command autoRoutine() {
@@ -47,10 +46,9 @@ public class RH_Simple_28 extends LinearOpMode {
         launcher = new LauncherSubsystem(hardwareMap);
 
         return parallel(
-                launcher.runAtRpm(1400),
+                launcher.runAtRpm(2075),
                 sequential(
-                        follow(follower, path1()),
-                        waitMs(1000),
+                        waitMs(2000),
                         parallel(
                                 feeder.feedCommand(),
                                 intake.runForward()
@@ -58,10 +56,28 @@ public class RH_Simple_28 extends LinearOpMode {
                         waitMs(4000),
                         parallel(
                                 intake.stopCommand(),
-                                feeder.stopCommand()
+                                feeder.stopCommand(),
+                                launcher.stopCommand()
                         ),
+
+                        follow(follower, path1()),
+                        intake.runForward(),
                         follow(follower, path2()),
-                        launcher.stopCommand()
+                        waitMs(2000),
+                        follow(follower, path3()),
+
+                        launcher.runAtRpm(2075),
+                        waitMs(2000),
+                        feeder.feedCommand(),
+
+                        waitMs(4000),
+
+                        parallel(
+                                intake.stopCommand(),
+                                feeder.stopCommand(),
+                                launcher.stopCommand()
+                        ),
+                        follow(follower, path4_park())
                 )
         );
     }
@@ -98,6 +114,14 @@ public class RH_Simple_28 extends LinearOpMode {
     }
 
     public Path path2() {
-        return Paths.curve(point2Start, point2Control1, point2).tangent();
+        return Paths.line(point1, point2).reverseTangent();
+    }
+
+    public Path path3() {
+        return Paths.line(point2, start).linear(point2, start);
+    }
+
+    public Path path4_park() {
+        return Paths.line(start, park).linear(start, park);
     }
 }
