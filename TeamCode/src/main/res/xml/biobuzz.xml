@@ -14,7 +14,7 @@
 
             <DigitalDevice name="mag" port="7" />
 
-            <NeoDriver name="led" port="0" bus="0" />
+            <NeoDriver name="led" port="0" bus="3" />
 
         </LynxModule>
 
