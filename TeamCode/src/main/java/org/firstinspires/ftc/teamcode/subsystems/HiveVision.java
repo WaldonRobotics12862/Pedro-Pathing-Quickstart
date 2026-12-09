@@ -90,22 +90,23 @@ public class HiveVision {
     }
 
     /**
-     * Determines current alliance using the magnetic alliance sensor on the alliance marker.
+     * Determines current alliance using the active-low magnetic alliance sensor.
      *
-     * @return Alliance.RED if magnet is detected (sensor pressed), Alliance.BLUE otherwise.
+     * @return Alliance.BLUE if a magnet is detected ({@code getState() == false}),
+     *         Alliance.RED when no magnet is detected ({@code getState() == true}).
      */
     public Alliance getAlliance() {
-        if (allianceSensor != null && allianceSensor.getState()) {
-            return Alliance.RED;
-        }
-        return Alliance.BLUE;
+        return isMagnetDetected() ? Alliance.BLUE : Alliance.RED;
     }
 
     /**
-     * Returns whether the magnetic sensor detects a magnet on the alliance marker.
+     * Returns whether the active-low magnetic sensor detects a magnet on the alliance marker.
+     *
+     * @return {@code true} when a magnet is detected ({@code getState() == false}),
+     *         {@code false} otherwise.
      */
     public boolean isMagnetDetected() {
-        return allianceSensor != null && allianceSensor.getState();
+        return allianceSensor != null && !allianceSensor.getState();
     }
 
     /**
