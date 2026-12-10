@@ -133,6 +133,6 @@ public class RH_Simple_28 extends LinearOpMode {
     }
 
     public Path path_park() {
-        return Paths.line(start, park).linear(start, park);
+        return Paths.line(start, park).linear(start, park).with(Constants.foresightConfig.maxPathSpeed.at(0.6));
     }
 }
