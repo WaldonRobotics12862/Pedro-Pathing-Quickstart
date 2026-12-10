@@ -74,7 +74,10 @@ public class ExampleTeleOp extends OpMode {
         launcher = new LauncherSubsystem(hardwareMap);
         hiveVision = new HiveVision(hardwareMap, "Webcam 1");
 
-        LED.setPixelRangeColor(0,8, NeoDriver.COLOR.LIME);
+        // INDIGO = LH Auto
+        // GREEN = RH Auto
+        // CYAN = TeleOp
+        LED.setPixelRangeColor(0,8, NeoDriver.COLOR.CYAN);
         LED.show();
 
         // Schedule continuous TeleOp commands with Ivy

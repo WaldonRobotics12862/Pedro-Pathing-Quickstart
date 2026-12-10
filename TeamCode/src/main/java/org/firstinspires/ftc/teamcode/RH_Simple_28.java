@@ -19,8 +19,10 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.FeederSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.HiveVision;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LauncherSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.NeoDriver;
 
 @Autonomous(name = "RH_Simple_28", group = "Autonomous", preselectTeleOp = "ExampleTeleOp")
 public class RH_Simple_28 extends LinearOpMode {
@@ -30,6 +32,8 @@ public class RH_Simple_28 extends LinearOpMode {
     private IntakeSubsystem intake;
     private FeederSubsystem feeder;
     private LauncherSubsystem launcher;
+    private HiveVision hiveVision;
+    private NeoDriver LED;
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
@@ -95,6 +99,20 @@ public class RH_Simple_28 extends LinearOpMode {
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
         follower.update();
+
+        // INDIGO = LH Auto
+        // GREEN = RH Auto
+        // CYAN = TeleOp
+        LED = hardwareMap.get(NeoDriver.class, "led");
+        LED.setPixelRangeColor(1, 6, NeoDriver.COLOR.GREEN);
+        if (HiveVision.getAlliance() == HiveVision.Alliance.RED) {
+            LED.setPixelColor(0, NeoDriver.COLOR.RED);
+            LED.setPixelColor(7, NeoDriver.COLOR.RED);
+        } else {
+            LED.setPixelColor(0, NeoDriver.COLOR.BLUE);
+            LED.setPixelColor(7, NeoDriver.COLOR.BLUE);
+        }
+        LED.show();
 
         waitForStart();
         schedule(autoRoutine());

@@ -31,7 +31,7 @@ public class HiveVision {
 
     private final AprilTagProcessor aprilTag;
     private final VisionPortal visionPortal;
-    private DigitalChannel allianceSensor;
+    private static DigitalChannel allianceSensor;
     private NeoDriver LED;
 
     private long lastTargetSeenTime = 0;
@@ -95,7 +95,7 @@ public class HiveVision {
      * @return Alliance.BLUE if a magnet is detected ({@code getState() == false}),
      *         Alliance.RED when no magnet is detected ({@code getState() == true}).
      */
-    public Alliance getAlliance() {
+    public static Alliance getAlliance() {
         return isMagnetDetected() ? Alliance.BLUE : Alliance.RED;
     }
 
@@ -105,7 +105,7 @@ public class HiveVision {
      * @return {@code true} when a magnet is detected ({@code getState() == false}),
      *         {@code false} otherwise.
      */
-    public boolean isMagnetDetected() {
+    public static boolean isMagnetDetected() {
         return allianceSensor != null && !allianceSensor.getState();
     }
 
