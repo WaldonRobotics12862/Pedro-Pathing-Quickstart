@@ -199,6 +199,7 @@ public class HiveVision {
 
     /**
      * Ivy Command: Waits until the Cluster containing 34-37 or 42-45 is detected.
+     * This is the Right-Hand Hive for whichever side we are starting on
      */
     public Command waitForHiveGroupA() {
         return waitUntil(() -> seesAnyCluster(groupAClusterNames));
@@ -206,6 +207,7 @@ public class HiveVision {
 
     /**
      * Ivy Command: Waits until the Cluster containing 30-33 or 38-41 is detected.
+     * Thi is the Left-Hand Hive for whichever side we are starting on
      */
     public Command waitForHiveGroupB() {
         return waitUntil(() -> seesAnyCluster(groupBClusterNames));

@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import static com.pedropathing.ivy.groups.Groups.sequential;
+
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.CommandBuilder;
 import com.pedropathing.ivy.commands.Commands;
@@ -7,6 +9,8 @@ import static com.pedropathing.ivy.commands.Commands.*;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
+
+import java.util.function.BooleanSupplier;
 
 /**
  * Subsystem controlling the feeder ("Car Wash") and launch gate.
@@ -20,6 +24,9 @@ public class FeederSubsystem {
     private final CRServo carWashLeft;
     private final CRServo carWashRight;
     private final Servo launchGate;
+
+    private long engageStartTime = -1;
+    public static final long FEED_DELAY_MS = 500;
 
     /** Gate positions */
     public static final double GATE_OPEN = 0.5;
@@ -61,39 +68,49 @@ public class FeederSubsystem {
     }
 
     /**
-     * Engage the full feeder: open gate + run car wash.
+     * Engage the full feeder with non-blocking delay: open gate immediately,
+     * then start car wash after 500 ms.
      */
     public void engage() {
         openGate();
         waitMs(500);
-        runCarWash();
+        if (engageStartTime < 0) {
+            engageStartTime = System.currentTimeMillis();
+        }
+        if (System.currentTimeMillis() - engageStartTime >= FEED_DELAY_MS) {
+            runCarWash();
+        } else {
+            stopCarWash();
+        }
     }
 
     /**
-     * Disengage the full feeder: close gate + stop car wash.
+     * Disengage the full feeder: close gate + stop car wash, and reset timer.
      */
     public void disengage() {
         closeGate();
         stopCarWash();
+        engageStartTime = -1;
     }
 
     public void reverse(){
         closeGate();
         runCarWashBackwards();
+        engageStartTime = -1;
     }
 
     // ── Commands ─────────────────────────────────────────────────────────
 
     /**
-     * Command that engages the feeder (gate open, car wash running)
+     * Command that engages the feeder (gate open, car wash running after 500ms delay)
      * until interrupted.
      */
     public Command feedCommand() {
-        return new CommandBuilder()
-                .setStart(this::engage)
-                //.setEnd(endCondition -> disengage())
-                .setDone(() -> true)
-                .requiring(carWashLeft, carWashRight, launchGate);
+        return sequential(
+                Commands.instant(this::openGate),
+                Commands.waitMs(FEED_DELAY_MS),
+                Commands.instant(this::runCarWash)
+        ).requiring(carWashLeft, carWashRight, launchGate);
     }
 
     /**
@@ -111,8 +128,8 @@ public class FeederSubsystem {
      * @param reverseButtonSupplier supplies the current state of the reverse feed button
      * @return a continuous command suitable for scheduling during teleop
      */
-    public Command teleopHoldToFeed(java.util.function.BooleanSupplier feedButtonSupplier,
-                                    java.util.function.BooleanSupplier reverseButtonSupplier) {
+    public Command teleopHoldToFeed(BooleanSupplier feedButtonSupplier,
+                                    BooleanSupplier reverseButtonSupplier) {
         return Commands.infinite(() -> {
             if (feedButtonSupplier.getAsBoolean()) {
                 engage();
