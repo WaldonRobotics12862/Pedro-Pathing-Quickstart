@@ -80,7 +80,7 @@ public class ExampleTeleOp extends OpMode {
         // Schedule continuous TeleOp commands with Ivy
         schedule(
                 runDrive(),
-                intake.teleopToggle(() -> gamepad2.a, () -> gamepad2.b, () -> gamepad2.left_bumper),
+                intake.teleopToggle(() -> gamepad2.a, () -> gamepad2.b, () -> gamepad1.guide),
                 launcher.teleopDpadControl(
                         () -> gamepad2.dpad_up,    // Dynamic distance-based launcher RPM
                         () -> gamepad2.dpad_down,  // Manual start/increment (+50 RPM, previously dpad_up)

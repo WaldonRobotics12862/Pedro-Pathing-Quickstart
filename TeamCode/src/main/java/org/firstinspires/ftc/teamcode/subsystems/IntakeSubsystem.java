@@ -21,7 +21,7 @@ public class IntakeSubsystem {
     // Toggle state tracked internally for teleop commands
     private double intakePower = 0.0;
     private double stingerDeploy = 0.5;
-    private double stingerRetract = 1.0;
+    private double stingerRetract = -1.0;
 
     public IntakeSubsystem(HardwareMap hardwareMap) {
         intakeMotor = hardwareMap.get(DcMotor.class, "IntakeMotor");
@@ -77,7 +77,7 @@ public class IntakeSubsystem {
     }
     public Command stingerRetract(){
         return new CommandBuilder()
-                .setStart(() -> stinger.setPosition(0))
+                .setStart(() -> stinger.setPosition(stingerRetract))
                 .setDone(() -> true)
                 .requiring(stinger);
     }

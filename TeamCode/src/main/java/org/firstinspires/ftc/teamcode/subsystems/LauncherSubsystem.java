@@ -24,7 +24,7 @@ public class LauncherSubsystem {
     public static final double TICKS_PER_REV = 28.0; // * 3.7;
 
     /** Default RPM when first starting the launcher. */
-    public static final double START_RPM = 2075.0;
+    public static final double START_RPM = 2025.0;
 
     /** RPM adjustment step per button press. */
     public static final double RPM_STEP = 50.0;
@@ -33,7 +33,7 @@ public class LauncherSubsystem {
     public static final double MAX_RPM = 6000.0;
 
     /** Lower limit RPM for distance auto-adjustment. */
-    public static final double MIN_AUTO_RPM = 2075.0;
+    public static final double MIN_AUTO_RPM = 2025.0;
 
     /** Reference distance in inches where launcher runs at MIN_AUTO_RPM. */
     public static final double BASE_DISTANCE_INCHES = 57.5;

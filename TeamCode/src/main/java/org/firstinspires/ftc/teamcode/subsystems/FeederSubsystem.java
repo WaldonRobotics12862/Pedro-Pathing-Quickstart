@@ -30,7 +30,7 @@ public class FeederSubsystem {
 
     /** Gate positions */
     public static final double GATE_OPEN = 0.5;
-    public static final double GATE_CLOSED = 0.95;
+    public static final double GATE_CLOSED = 1.0;
 
     public FeederSubsystem(HardwareMap hardwareMap) {
         carWashLeft = hardwareMap.get(CRServo.class, "Car Wash Left");
@@ -47,8 +47,8 @@ public class FeederSubsystem {
     }
 
     public void runCarWashBackwards() {
-        carWashLeft.setPower(1.0);
-        carWashRight.setPower(-1.0);
+        carWashLeft.setPower(-1.0);
+        carWashRight.setPower(1.0);
     }
 
     /** Stop the car wash fans. */
