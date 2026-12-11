@@ -54,7 +54,7 @@ public class Howell_LH_01 extends LinearOpMode {
 
         intake = new IntakeSubsystem(hardwareMap);
         feeder = new FeederSubsystem(hardwareMap);
-//        launcher = new LauncherSubsystem(hardwareMap);
+        launcher = new LauncherSubsystem(hardwareMap);
         hiveVision = new HiveVision(hardwareMap, "Webcam 1");
 
 
@@ -111,8 +111,6 @@ public class Howell_LH_01 extends LinearOpMode {
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
         follower.update();
-
-        launcher = new LauncherSubsystem(hardwareMap);
 
         waitForStart();
         schedule(autoRoutine());
