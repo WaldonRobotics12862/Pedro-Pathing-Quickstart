@@ -58,14 +58,14 @@ public class Howell_LH_01 extends LinearOpMode {
         hiveVision = new HiveVision(hardwareMap, "Webcam 1");
 
 
-        int wait_count = 0;
-        while (wait_count < 120) {
+        int wait_count = 0; 
+        while (wait_count < 120) {  // waiting upto 12 seconds in this loop before giveup and straight park.
             if (hiveVision.seesGroupBCluster()) {
                 break;
             }
 
             try {
-                Thread.sleep(100);
+                Thread.sleep(100);  // Waits for 100ms before next iteration.
             }
             catch(Exception ex) {
                 break;
@@ -73,7 +73,7 @@ public class Howell_LH_01 extends LinearOpMode {
             wait_count++;
         }
 
-        if(wait_count >= 120) {      // waiting for 12 seconds
+        if(wait_count >= 120) {      
             return sequential(
                     follow(follower, skip_to_park())
             );
