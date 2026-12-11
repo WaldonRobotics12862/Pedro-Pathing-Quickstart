@@ -37,14 +37,14 @@ public class Howell_LH_01 extends LinearOpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(62, 132, -90);
+    private final Pose start = poseFactory.of(60, 132, -90);
 
     private final Pose point1 = poseFactory.of(48, 110, -90);
     private final Pose point2 = poseFactory.of(48, 129, -90);
 
     private final Pose point3 = poseFactory.of(48, 110, -90);   // Copy of point 1
 
-    private final Pose point4 = poseFactory.of(62, 132, -90);    // Copy of start
+    private final Pose point4 = poseFactory.of(60, 132, -90);    // Copy of start
 
     private final Pose park = poseFactory.of(20, 121, 173.4124);
     private final Pose parkControl = poseFactory.of(46.0525, 117.2984, 0);
@@ -54,59 +54,54 @@ public class Howell_LH_01 extends LinearOpMode {
 
         intake = new IntakeSubsystem(hardwareMap);
         feeder = new FeederSubsystem(hardwareMap);
-        launcher = new LauncherSubsystem(hardwareMap);
+//        launcher = new LauncherSubsystem(hardwareMap);
+        hiveVision = new HiveVision(hardwareMap, "Webcam 1");
 
-//        launcher.runAtRpm(2075);
-//        int wait_count = 1;
-//        while (wait_count < 70) {
-//            if (hiveVision.seesGroupBCluster()) {
-//                break;
-//            }
-//
-//            try {
-//                Thread.sleep(100);
-//            }
-//            catch(Exception ex) {
-//                break;
-//            }
-//            wait_count++;
-//        }
-//
-//        if(wait_count >= 70) {
-//            return sequential(
-//                    follow(follower, skip_to_park())
-//            );
-//        }
 
+        int wait_count = 1;
+        while (wait_count < 70) {
+            if (hiveVision.seesGroupBCluster()) {
+                break;
+            }
+
+            try {
+                Thread.sleep(100);
+            }
+            catch(Exception ex) {
+                break;
+            }
+            wait_count++;
+        }
+
+        if(wait_count >= 120) {      // waiting for 12 seconds
+            return sequential(
+                    follow(follower, skip_to_park())
+            );
+        }
 
         return parallel(
-                launcher.runAtRpm(2075),
-                sequential(
-                        waitMs(2000),
-                        parallel(
-                                feeder.feedCommand(),
-                                intake.runForward()
-                        ),
-                        waitMs(5000),
-                        feeder.stopCommand(),
-                        follow(follower, path1()),
-                        intake.stingerOut(),
-                        follow(follower, path2()),
-                        waitMs(3000),
-                        follow(follower, path3()),
-                        intake.stingerRetract(),
-                        intake.stopCommand(),
-                        follow(follower, path4()),
+            launcher.runAtRpm(2075),
+            sequential(
+                waitMs(2000),
+                parallel(
                         feeder.feedCommand(),
-                        waitMs(4000),
-//                        parallel(
-//                                intake.stopCommand(),
-//                                feeder.stopCommand()
-//                        ),
-                        feeder.stopCommand(),
-                        follow(follower, path_park())
-
-                )
+                        intake.runForward()
+                ),
+                waitMs(5000),
+                feeder.stopCommand(),
+                follow(follower, path1()),
+                intake.stingerOut(),
+                follow(follower, path2()),
+                waitMs(3000),
+                follow(follower, path3()),
+                intake.stingerRetract(),
+                intake.stopCommand(),
+                follow(follower, path4()),
+                feeder.feedCommand(),
+                waitMs(4000),
+                    feeder.stopCommand(),
+                follow(follower, path_park())
+            )
         );
     }
 
@@ -116,6 +111,8 @@ public class Howell_LH_01 extends LinearOpMode {
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
         follower.update();
+
+        launcher = new LauncherSubsystem(hardwareMap);
 
         waitForStart();
         schedule(autoRoutine());
