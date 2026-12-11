@@ -176,6 +176,15 @@ public class HiveVision {
         }
     }
 
+
+    public boolean seesGroupACluster() {
+        return seesAnyCluster(groupAClusterNames);
+    }
+
+    public boolean seesGroupBCluster() {
+        return seesAnyCluster(groupBClusterNames);
+    }
+
     /**
      * Checks live detections for any AprilTag Cluster matching targetClusterNames.
      * Also verifies the cell is tipped right-side-up (|roll| < 90 deg) per FTC Cluster guidelines.

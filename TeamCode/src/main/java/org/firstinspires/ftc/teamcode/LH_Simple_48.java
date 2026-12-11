@@ -47,7 +47,7 @@ public class LH_Simple_48 extends LinearOpMode {
         launcher = new LauncherSubsystem(hardwareMap);
 
         return parallel(
-                launcher.runAtRpm(1400),
+                launcher.runAtRpm(2000),
                 sequential(
                         follow(follower, path1()),
                         waitMs(18000),
