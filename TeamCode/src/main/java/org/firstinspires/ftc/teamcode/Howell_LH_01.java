@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
 import static com.pedropathing.ivy.Scheduler.schedule;
+import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.race;
@@ -23,6 +24,7 @@ import org.firstinspires.ftc.teamcode.subsystems.FeederSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.HiveVision;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LauncherSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.NeoDriver;
 
 @Autonomous(name = "Howell_LH_01", group = "Autonomous", preselectTeleOp = "ExampleTeleOp")
 public class Howell_LH_01 extends LinearOpMode {
@@ -32,6 +34,7 @@ public class Howell_LH_01 extends LinearOpMode {
     private IntakeSubsystem intake;
     private FeederSubsystem feeder;
     private LauncherSubsystem launcher;
+    private NeoDriver LED;
 
     private HiveVision hiveVision;
 
@@ -40,7 +43,7 @@ public class Howell_LH_01 extends LinearOpMode {
     private final Pose start = poseFactory.of(60, 132, -90);
 
     private final Pose point1 = poseFactory.of(48, 110, -90);
-    private final Pose point2 = poseFactory.of(48, 129, -90);
+    private final Pose point2 = poseFactory.of(48, 129, -70);
 
     private final Pose point3 = poseFactory.of(48, 110, -90);   // Copy of point 1
 
@@ -57,8 +60,10 @@ public class Howell_LH_01 extends LinearOpMode {
         launcher = new LauncherSubsystem(hardwareMap);
         hiveVision = new HiveVision(hardwareMap, "Webcam 1");
 
+        // Start launcher immediately during the initial wait loop
+        launcher.setTargetRpm(2025);
 
-        int wait_count = 0; 
+        int wait_count = 0;
         while (wait_count < 120) {  // waiting upto 12 seconds in this loop before giveup and straight park.
             if (hiveVision.seesGroupBCluster()) {
                 break;
@@ -73,40 +78,52 @@ public class Howell_LH_01 extends LinearOpMode {
             wait_count++;
         }
 
-        if(wait_count >= 120) {      
+        if(wait_count >= 120) {
+            launcher.stop();
             return sequential(
                     follow(follower, skip_to_park())
             );
         }
 
-        return parallel(
-            launcher.runAtRpm(2075),
-            sequential(
-                waitMs(2000),
-                parallel(
-                        feeder.feedCommand(),
-                        intake.runForward()
-                ),
-                waitMs(5000),
-                feeder.stopCommand(),
-                follow(follower, path1()),
-                intake.stingerOut(),
-                follow(follower, path2()),
-                waitMs(3000),
-                follow(follower, path3()),
-                intake.stingerRetract(),
-                intake.stopCommand(),
-                follow(follower, path4()),
-                feeder.feedCommand(),
-                waitMs(4000),
-                    feeder.stopCommand(),
-                follow(follower, path_park())
-            )
+        return sequential(
+            parallel(
+                    feeder.feedCommand(),
+                    intake.runForward()
+            ),
+            waitMs(4000),
+            feeder.stopCommand(),
+            follow(follower, path1()),
+            intake.stingerOut(),
+            feeder.feedCommand(),
+            race(
+                follow(follower, path2().with(Constants.foresightConfig.maxPathSpeed.at(0.2))), // backup slowly
+                waitMs(10000)
+            ),
+            follow(follower, path3()),
+            intake.stingerRetract(),
+            intake.stopCommand(),
+            feeder.stopCommand(),
+            launcher.stopCommand(),
+            follow(follower, park_from_flower())
         );
     }
 
     @Override
     public void runOpMode() {
+        // INDIGO = LH Auto
+        // GREEN = RH Auto
+        // CYAN = TeleOp
+        LED = hardwareMap.get(NeoDriver.class, "led");
+        LED.setPixelRangeColor(1, 6, NeoDriver.COLOR.INDIGO);
+        if (HiveVision.getAlliance() == HiveVision.Alliance.RED) {
+            LED.setPixelColor(0, NeoDriver.COLOR.RED);
+            LED.setPixelColor(7, NeoDriver.COLOR.RED);
+        } else {
+            LED.setPixelColor(0, NeoDriver.COLOR.BLUE);
+            LED.setPixelColor(7, NeoDriver.COLOR.BLUE);
+        }
+        LED.show();
+
         Scheduler.reset();
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
@@ -145,6 +162,7 @@ public class Howell_LH_01 extends LinearOpMode {
     public Path path4() {
         return Paths.line(point3, point4).linear(point3, point4);
     }
+    public Path park_from_flower() { return Paths.curve(point3, parkControl, park).linear(point3,park); }
     public Path path_park() {
         return Paths.curve(point4, parkControl, park).tangent();
     }
