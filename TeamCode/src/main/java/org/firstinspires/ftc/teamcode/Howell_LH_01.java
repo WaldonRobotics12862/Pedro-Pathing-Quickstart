@@ -58,8 +58,8 @@ public class Howell_LH_01 extends LinearOpMode {
         hiveVision = new HiveVision(hardwareMap, "Webcam 1");
 
 
-        int wait_count = 1;
-        while (wait_count < 70) {
+        int wait_count = 0;
+        while (wait_count < 120) {
             if (hiveVision.seesGroupBCluster()) {
                 break;
             }
