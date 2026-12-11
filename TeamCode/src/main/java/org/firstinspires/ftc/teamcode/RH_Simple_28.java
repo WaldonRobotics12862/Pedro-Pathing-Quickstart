@@ -26,7 +26,7 @@ import org.firstinspires.ftc.teamcode.subsystems.LauncherSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.NeoDriver;
 
 @Disabled
-@Autonomous(name = "RH_Simple_28", group = "Autonomous", preselectTeleOp = "ExampleTeleOp")
+@Autonomous(name = "RH_Simple_28", group = "Autonomous", preselectTeleOp = "Example TeleOp")
 public class RH_Simple_28 extends LinearOpMode {
 
     private Follower follower;

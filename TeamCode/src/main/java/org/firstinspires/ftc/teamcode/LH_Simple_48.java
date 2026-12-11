@@ -23,7 +23,7 @@ import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LauncherSubsystem;
 
 @Disabled
-@Autonomous(name = "LH_Simple_48", group = "Autonomous", preselectTeleOp = "ExampleTeleOp")
+@Autonomous(name = "LH_Simple_48", group = "Autonomous", preselectTeleOp = "Example TeleOp")
 public class LH_Simple_48 extends LinearOpMode {
 
     private Follower follower;

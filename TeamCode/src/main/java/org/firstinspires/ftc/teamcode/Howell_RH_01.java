@@ -24,7 +24,7 @@ import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LauncherSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.NeoDriver;
 
-@Autonomous(name = "Howell_RH_01", group = "Autonomous", preselectTeleOp = "ExampleTeleOp")
+@Autonomous(name = "Howell_RH_01", group = "Autonomous", preselectTeleOp = "Example TeleOp")
 public class Howell_RH_01 extends LinearOpMode {
 
     private Follower follower;
