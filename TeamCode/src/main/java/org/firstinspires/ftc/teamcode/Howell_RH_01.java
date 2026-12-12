@@ -119,12 +119,17 @@ public class Howell_RH_01 extends LinearOpMode {
         // GREEN = RH Auto
         // CYAN = TeleOp
         LED = hardwareMap.get(NeoDriver.class, "led");
-        LED.setPixelRangeColor(1, 6, NeoDriver.COLOR.GREEN);
+        LED.setPixelRangeColor(2, 4, NeoDriver.COLOR.GREEN);
         if (HiveVision.getAlliance() == HiveVision.Alliance.RED) {
             LED.setPixelColor(0, NeoDriver.COLOR.RED);
+            LED.setPixelColor(1, NeoDriver.COLOR.RED);
+            LED.setPixelColor(6, NeoDriver.COLOR.RED);
             LED.setPixelColor(7, NeoDriver.COLOR.RED);
+
         } else {
             LED.setPixelColor(0, NeoDriver.COLOR.BLUE);
+            LED.setPixelColor(1, NeoDriver.COLOR.BLUE);
+            LED.setPixelColor(6, NeoDriver.COLOR.BLUE);
             LED.setPixelColor(7, NeoDriver.COLOR.BLUE);
         }
         LED.show();
